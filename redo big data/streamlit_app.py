@@ -89,28 +89,30 @@ with left:
         )
         st.caption(f"Largest segment: {by_segment.iloc[0]['customer_segment']}")
 
-# 3. locations.csv - district revenue (joined with transactions)
+# 3. locations.csv - number of locations per district
 with right:
     with st.container(border=True):
-        st.subheader("Revenue by district")
-        st.caption("locations.csv + transactions.csv")
+        st.subheader("Locations by district")
+        st.caption("locations.csv")
         by_district = (
-            successful.merge(locations[["location_id", "district"]], on="location_id", how="left")
-            .groupby("district", as_index=False)["transaction_value_bnd"]
+            locations.groupby("district", as_index=False)["Count of area_name"]
             .sum()
-            .rename(columns={"transaction_value_bnd": "Revenue (BND)"})
-            .sort_values("Revenue (BND)", ascending=False)
+            .rename(columns={"Count of area_name": "Locations"})
+            .sort_values("Locations", ascending=False)
         )
         st.bar_chart(
             by_district,
             x="district",
-            y="Revenue (BND)",
+            y="Locations",
             horizontal=True,
             color="#2A9D8F",
             sort=False,
-            alt="Bar chart of successful revenue by district",
+            alt="Bar chart of location counts by district",
         )
-        st.caption(f"Highest district: {by_district.iloc[0]['district']}")
+        top_district = by_district.iloc[0]
+        st.caption(
+            f"Most locations: {top_district['district']} ({top_district['Locations']:.0f})"
+        )
 
 # 4. merchant_categories.csv - category revenue
 with left:
@@ -120,6 +122,7 @@ with left:
         by_category = (
             successful.groupby("merchant_category", as_index=False)["transaction_value_bnd"]
             .sum()
+            .merge(merchant_categories, on="merchant_category", how="left")
             .rename(columns={"transaction_value_bnd": "Revenue (BND)"})
             .sort_values("Revenue (BND)", ascending=False)
         )
@@ -132,7 +135,12 @@ with left:
             sort=False,
             alt="Bar chart of successful revenue by merchant category",
         )
-        st.caption(f"Top category: {by_category.iloc[0]['merchant_category']}")
+        top_category = by_category.iloc[0]
+        st.caption(
+            f"Top category: {top_category['merchant_category']} · typical "
+            f"BND {top_category['typical_min_value_bnd']:,.0f}–"
+            f"{top_category['typical_max_value_bnd']:,.0f}"
+        )
 
 # 5. payment_channels.csv - successful payments by channel
 with right:
@@ -142,6 +150,7 @@ with right:
         by_channel = (
             successful.groupby("payment_channel", as_index=False)
             .size()
+            .merge(payment_channels, on="payment_channel", how="left")
             .rename(columns={"size": "Payments"})
             .sort_values("Payments", ascending=False)
         )
@@ -154,7 +163,11 @@ with right:
             sort=False,
             alt="Bar chart of successful payment counts by channel",
         )
-        st.caption(f"Most used channel: {by_channel.iloc[0]['payment_channel']}")
+        top_channel = by_channel.iloc[0]
+        st.caption(
+            f"Most used channel: {top_channel['payment_channel']} "
+            f"({top_channel['channel_id']})"
+        )
 
 st.caption(
     "All 5 CSV files are represented: transactions, customers, locations, merchant categories and payment channels."
